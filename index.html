@@ -457,6 +457,8 @@
     <div id="sad"></div>
     <div class="gb" id="GU">▲</div>
     <div class="gb" id="GD">▼</div>
+    <div class="gb" id="buyBeer" style="display:none;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(200px + env(safe-area-inset-bottom,0px));width:auto;min-width:72px;height:44px;padding:0 10px;font-size:15px;z-index:20;">🍺 150</div>
+    <div class="gb" id="buyCigs" style="display:none;right:calc(100px + env(safe-area-inset-right,0px));bottom:calc(200px + env(safe-area-inset-bottom,0px));width:auto;min-width:72px;height:44px;padding:0 10px;font-size:15px;z-index:20;">🚬 100</div>
     <div id="mapv">
       <canvas id="mc"></canvas>
       <div class="mb" id="mx">✕</div>
@@ -16359,6 +16361,10 @@
         Bh = 0,
         lastSt = "";
       const K = {};
+      // Магазин "Санта" (Старобін)
+      const SANTA = { x: 120, z: 90, r: 10 };
+      let beer = 0, cigs = 0, drunkT = 0, smokeT = 0;
+      let santaMesh = null;
       const say = (t) => {
         msg = t;
         msgT = 5;
@@ -16390,6 +16396,86 @@
           pk.push(m);
         }
       }
+      function snapSantaToRoad() {
+        let best = null, bd = 1e9;
+        for (const r of RD) {
+          const pts = r.q || r.p || r.pts;
+          if (!pts) continue;
+          for (const q of pts) {
+            const x = q[0], z = q[1];
+            const d = Math.hypot(x - SANTA.x, z - SANTA.z);
+            if (d < bd) { bd = d; best = {x, z}; }
+          }
+        }
+        if (best) { SANTA.x = best.x; SANTA.z = best.z; }
+      }
+      function spawnSanta() {
+        if (santaMesh) return;
+        snapSantaToRoad();
+        const g = new THREE.Group();
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(18, 7, 12),
+          new THREE.MeshLambertMaterial({ color: 0xd82424 })
+        );
+        base.position.y = 3.5;
+        g.add(base);
+        const roof = new THREE.Mesh(
+          new THREE.BoxGeometry(19, 1.2, 13),
+          new THREE.MeshLambertMaterial({ color: 0xf5f5f5 })
+        );
+        roof.position.y = 7.4;
+        g.add(roof);
+        const sign = new THREE.Mesh(
+          new THREE.BoxGeometry(10, 2.2, 0.4),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        sign.position.set(0, 5.2, 6.2);
+        g.add(sign);
+        const sign2 = sign.clone();
+        sign2.position.set(0, 5.2, -6.2);
+        g.add(sign2);
+        // label sprite
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d82424';
+        ctx.fillRect(0,0,256,64);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 42px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('САНТА', 128, 34);
+        const tex = new THREE.CanvasTexture(c);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+        sp.scale.set(18, 4.5, 1);
+        sp.position.set(0, 11, 0);
+        g.add(sp);
+        const beam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.25, 0.25, 30, 8),
+          new THREE.MeshBasicMaterial({ color: 0xff6060, transparent: true, opacity: 0.35 })
+        );
+        beam.position.y = 15;
+        g.add(beam);
+        const y = H(SANTA.x, SANTA.z);
+        g.position.set(SANTA.x, y, SANTA.z);
+        scene.add(g);
+        santaMesh = g;
+      }
+      function nearSanta() {
+        return play && P && Math.hypot(P.x - SANTA.x, P.z - SANTA.z) < 22;
+      }
+      function buySanta(item) {
+        if (!nearSanta()) return;
+        if (item === 'beer') {
+          if (money < 150) { say('Не хватает бабок на піва ($150)'); msgT = 2; return; }
+          money -= 150; beer++; drunkT = Math.min(40, drunkT + 18);
+          say('Купіў піва ў «Санце» 🍺  (1 — яшчэ піва, 2 — сігі)'); msgT = 3;
+        } else if (item === 'cigs') {
+          if (money < 100) { say('Не хватает бабок на сігі ($100)'); msgT = 2; return; }
+          money -= 100; cigs++; smokeT = Math.min(30, smokeT + 15);
+          say('Купіў сігі ў «Санце» 🚬  (1 — піва, 2 — яшчэ сігі)'); msgT = 3;
+        }
+      }
       function startGame() {
         if (play) return;
         let __step = 'start';
@@ -16397,10 +16483,11 @@
           __step='initAudio'; try { initAudio(); } catch(_e) { console.warn('Audio init skipped:', _e); }
           __step='DATA.S'; const s = DATA.S;
           __step='setP'; P = { x: s[0], z: s[1], a: s[2], v: 0, sl: 0, boost:0, launchT:0, burnout:0 };
-          __step='money/gear'; money = 0; gear = 1;
+          __step='money/gear'; money = 0; gear = 1; beer = 0; cigs = 0; drunkT = 0; smokeT = 0;
           __step='spawn'; spawn();
+          __step='santa'; spawnSanta();
           __step='say'; say(
-            "Коробка механика: ▲ ▼. Для дикого букса: газ + тормоз/ручник, потом отпусти тормоз — улетишь 🔥. Собери 8 пакетов.",
+            "Коробка механика: ▲ ▼. Дикий букс: газ + тормоз/ручник, потом отпусти тормоз 🔥. Собери пакеты. Магазин «Санта» на карте: піва (1) и сігі (2).",
           );
           __step='play'; play = true;
           __step='hideSt'; $("st").style.display = "none";
@@ -16434,6 +16521,8 @@
           if (k2 == "e" || k2 == "shift") shift(1);
           if (k2 == "q" || k2 == "control") shift(-1);
           if (k2 == "t" || k2 == "т" || e.code == "KeyT") nextTheme();
+          if (k2 == "1") buySanta('beer');
+          if (k2 == "2") buySanta('cigs');
         }
       });
       addEventListener("keyup", (e) => (K[e.key.toLowerCase()] = 0));
@@ -16625,6 +16714,29 @@
           x.beginPath();
           x.arc(X(WPT.x), Z(WPT.z), 3, 0, 7);
           x.fill();
+        }
+        // Санта на большой карте
+        {
+          const sxm = X(SANTA.x), szm = Z(SANTA.z);
+          x.fillStyle = "#d82424";
+          x.strokeStyle = "#fff";
+          x.lineWidth = 2;
+          x.beginPath();
+          x.arc(sxm, szm, 10, 0, 7);
+          x.fill();
+          x.stroke();
+          x.fillStyle = "#fff";
+          x.font = "bold 11px sans-serif";
+          x.textAlign = "center";
+          x.textBaseline = "middle";
+          x.fillText("S", sxm, szm + 0.5);
+          x.font = "italic 12px Impact,sans-serif";
+          x.strokeStyle = "#000";
+          x.lineWidth = 3;
+          x.strokeText("САНТА", sxm, szm - 16);
+          x.fillStyle = "#fff";
+          x.fillText("САНТА", sxm, szm - 16);
+          x.textBaseline = "alphabetic";
         }
         x.save();
         x.translate(X(P.x), Z(P.z));
@@ -16928,6 +17040,8 @@
       }
       $("GU").onpointerdown = () => shift(1);
       $("GD").onpointerdown = () => shift(-1);
+      $("buyBeer").onpointerdown = (e) => { e.preventDefault(); buySanta('beer'); };
+      $("buyCigs").onpointerdown = (e) => { e.preventDefault(); buySanta('cigs'); };
       const smk = [];
       {
         const c = document.createElement("canvas");
@@ -17001,7 +17115,9 @@
           (T.r || K.d || K.arrowright ? 1 : 0) -
           (T.l || K.a || K.arrowleft ? 1 : 0);
         STR += (kix - STR) * Math.min(1, dt * 7);
-        const ix = STR,
+        const drunk = drunkT > 0 ? Math.min(1, drunkT / 6) : 0;
+        const wobble = drunk ? Math.sin(n * 0.0023) * 0.35 * drunk + Math.sin(n * 0.0047) * 0.15 * drunk : 0;
+        const ix = Math.max(-1, Math.min(1, STR + wobble)),
           iy =
             (T.b || K.s || K.arrowdown ? 1 : 0) -
             (T.g || K.w || K.arrowup ? 1 : 0),
@@ -17082,14 +17198,15 @@
           fz = Math.cos(P.a),
           f = Math.min(1, dt * 5);
         const cd = 11 + Math.abs(P.v) * 0.1;
-        cam.position.x += (P.x - fx * cd - cam.position.x) * f;
-        cam.position.z += (P.z - fz * cd - cam.position.z) * f;
-        cam.position.y += ((H(P.x,P.z) + 5.5 + Math.abs(P.v) * 0.02) - cam.position.y) * f;
-        cam.fov = 65 + Math.min(18, Math.abs(P.v) * 0.22) + (P.burnout?6:0) + ((P.launchT||0)>0?10*(P.launchT/0.6):0);
+        const drunkCam = drunkT > 0 ? Math.min(1, drunkT / 6) : 0;
+        cam.position.x += (P.x - fx * cd - cam.position.x) * f + Math.sin(n * 0.0017) * 0.08 * drunkCam;
+        cam.position.z += (P.z - fz * cd - cam.position.z) * f + Math.cos(n * 0.0019) * 0.08 * drunkCam;
+        cam.position.y += ((H(P.x,P.z) + 5.5 + Math.abs(P.v) * 0.02) - cam.position.y) * f + Math.sin(n * 0.0026) * 0.03 * drunkCam;
+        cam.fov = 65 + Math.min(18, Math.abs(P.v) * 0.22) + (P.burnout?6:0) + ((P.launchT||0)>0?10*(P.launchT/0.6):0) + Math.sin(n*0.003)*2*drunkCam;
         cam.updateProjectionMatrix();
         cam.lookAt(
           P.x + fx * 8 + Math.cos(P.a) * P.sl * 0.4,
-          H(P.x,P.z) + 1,
+          H(P.x,P.z) + 1 + Math.sin(n * 0.0021) * 0.5 * drunkCam,
           P.z + fz * 8 - Math.sin(P.a) * P.sl * 0.4,
         );
         for (const s of smk)
@@ -17126,7 +17243,16 @@
           setTimeout(() => (e.style.opacity = 0), 2800);
         }
         msgT -= dt;
-        $("msg").textContent = msgT > 0 ? msg : "";
+        const nearS = nearSanta();
+        if (nearS && msgT <= 0) $("msg").textContent = "САНТА: [1] Піва $150   [2] Сігі $100";
+        else $("msg").textContent = msgT > 0 ? msg : "";
+        $("buyBeer").style.display = nearS ? "flex" : "none";
+        $("buyCigs").style.display = nearS ? "flex" : "none";
+        if (drunkT > 0) drunkT = Math.max(0, drunkT - dt);
+        if (smokeT > 0) {
+          smokeT = Math.max(0, smokeT - dt);
+          if (Math.random() < dt * 4) puff(P.x - Math.sin(P.a) * 1.2, P.z - Math.cos(P.a) * 1.2, H(P.x, P.z) + 2.2);
+        }
         $("money").textContent = "$" + String(money).padStart(8, "0");
         $("spd").textContent =
           Math.round(Math.hypot(P.v, P.sl) * 3.6) + " км/ч";
@@ -17198,6 +17324,26 @@
           rc.arc(96 + wx, 96 + wz, 5, 0, 7);
           rc.fill();
           rc.stroke();
+        }
+        // Santa marker
+        {
+          let sxm = ((SANTA.x - P.x) * 192) / vw,
+              szm = ((SANTA.z - P.z) * 192) / vw;
+          const sd = Math.hypot(sxm, szm);
+          if (sd > 88) { sxm *= 88/sd; szm *= 88/sd; }
+          rc.fillStyle = "#fff";
+          rc.strokeStyle = "#d82424";
+          rc.lineWidth = 2;
+          rc.beginPath();
+          rc.arc(96 + sxm, 96 + szm, 5, 0, 7);
+          rc.fill();
+          rc.stroke();
+          rc.fillStyle = "#d82424";
+          rc.font = "bold 8px sans-serif";
+          rc.textAlign = "center";
+          rc.textBaseline = "middle";
+          rc.fillText("S", 96 + sxm, 96 + szm + 0.5);
+          rc.textBaseline = "alphabetic";
         }
         rc.translate(96, 96);
         rc.rotate(Math.atan2(fz, fx));
