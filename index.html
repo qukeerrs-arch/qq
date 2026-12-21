@@ -476,9 +476,16 @@
       <button id="go">ПОЕХАЛИ</button>
     </div>
     <script>
-      window.__gameErr=function(msg){var d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#b00020;color:#fff;padding:12px 14px;border-radius:10px;font:14px/1.4 system-ui;white-space:pre-wrap;max-height:40vh;overflow:auto';d.textContent='Ошибка игры: '+msg;document.body.appendChild(d);console.error(msg);};
+      window.__gameErr=function(msg){
+        var t=String(msg||'');
+        if(/AudioContext|not allowed.*start|user gesture|Autoplay|The request is not allowed|suspended/i.test(t)){ console.warn('Ignored non-fatal:',t); return; }
+        var d=document.getElementById('__errbox');
+        if(!d){ d=document.createElement('div'); d.id='__errbox'; d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#b00020;color:#fff;padding:12px 14px;border-radius:10px;font:14px/1.4 system-ui;white-space:pre-wrap;max-height:40vh;overflow:auto'; document.body.appendChild(d); }
+        d.textContent='Ошибка игры: '+t;
+        console.error(msg);
+      };
       window.addEventListener('error',function(e){window.__gameErr((e&&e.message||'Script error') + (e&&e.filename?('\n'+e.filename+':'+e.lineno):''));});
-      window.addEventListener('unhandledrejection',function(e){window.__gameErr('Promise: '+(e&&e.reason&&e.reason.message||e&&e.reason||'unknown'));});
+      window.addEventListener('unhandledrejection',function(e){var m=(e&&e.reason&&e.reason.message||e&&e.reason||'unknown'); window.__gameErr('Promise: '+m);});
     </script>
     <script src="three.min.js"></script>
     <script>
@@ -16728,7 +16735,7 @@
         lastCr = 0;
       function initAudio() {
         if (AC) {
-          AC.resume();
+          try { Promise.resolve(AC.resume()).catch(()=>{}); } catch(_) {}
           return;
         }
         try {
@@ -16778,7 +16785,7 @@
           o3.start();
           ns.start();
           EO = { o1, o2, o3, lp, g, ng, nf, mg };
-          AC.resume();
+          try { Promise.resolve(AC.resume()).catch(()=>{}); } catch(_) {}
         } catch (e) {
           AC = null;
         }
@@ -16883,7 +16890,7 @@
       };
       $("thm").onclick = () => nextTheme();
       addEventListener("pointerdown", () => {
-        if (AC && AC.state == "suspended") AC.resume();
+        if (AC && AC.state == "suspended") { try { Promise.resolve(AC.resume()).catch(()=>{}); } catch(_) {} }
       });
       const T = { l: 0, r: 0, g: 0, b: 0 };
       let STR = 0;

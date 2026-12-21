@@ -16632,7 +16632,7 @@
         lastCr = 0;
       function initAudio() {
         if (AC) {
-          AC.resume();
+          try { Promise.resolve(AC.resume()).catch(()=>{}); } catch(_) {}
           return;
         }
         try {
@@ -16682,7 +16682,7 @@
           o3.start();
           ns.start();
           EO = { o1, o2, o3, lp, g, ng, nf, mg };
-          AC.resume();
+          try { Promise.resolve(AC.resume()).catch(()=>{}); } catch(_) {}
         } catch (e) {
           AC = null;
         }
@@ -16794,7 +16794,7 @@
       };
       $("thm").onclick = () => nextTheme();
       addEventListener("pointerdown", () => {
-        if (AC && AC.state == "suspended") AC.resume();
+        if (AC && AC.state == "suspended") { try { Promise.resolve(AC.resume()).catch(()=>{}); } catch(_) {} }
       });
       const T = { l: 0, r: 0, g: 0, b: 0 };
       let STR = 0;
