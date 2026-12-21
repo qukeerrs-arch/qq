@@ -16667,8 +16667,8 @@
         md = null;
       };
       mcv.onwheel = (e) => zoomMap(e.deltaY < 0 ? 1.2 : 1 / 1.2);
-      const GM = [0, 14, 26, 40, 55, 72, 320],
-        GA = [0, 30, 22, 16, 11, 8, 160];
+      const GM = [0, 16, 32, 52, 75, 320, 520],
+        GA = [0, 30, 20, 13, 9, 160, 280];
       let gear = 1,
         shT = 0;
       function shift(d) {
@@ -16686,7 +16686,8 @@
         gear = g;
         shT = 0.25;
         sfx("shift");
-        if (gear === 6) { say("ПИЗДА"); msgT = 3; }
+        if (gear === 5) { say("ПИЗДА"); msgT = 3; }
+        if (gear === 6) { say("ПИЗДА Х2"); msgT = 3; }
       }
       function drive(dt, ix, iy) {
         shT -= dt;
@@ -17131,9 +17132,9 @@
           Math.round(Math.hypot(P.v, P.sl) * 3.6) + " км/ч";
         audioUpdate(n);
         const gEl = $("gear");
-        gEl.textContent = gear < 0 ? "R" : gear == 0 ? "N" : gear === 6 ? "ПИЗДА" : gear;
-        gEl.style.fontSize = gear === 6 ? "18px" : "";
-        gEl.style.color = gear === 6 ? "#ff3030" : "";
+        gEl.textContent = gear < 0 ? "R" : gear == 0 ? "N" : gear === 5 ? "ПИЗДА" : gear === 6 ? "ПИЗДА Х2" : gear;
+        gEl.style.fontSize = gear === 5 ? "18px" : gear === 6 ? "14px" : "";
+        gEl.style.color = gear === 5 ? "#ff3030" : gear === 6 ? "#ff00ff" : "";
         $("rpf").style.width = Math.min(100, (P.rpm || 0.18) * 100) + "%";
         $("rpf").style.background = (P.rpm || 0) > 0.92 ? "#e33" : "#7ec850";
         const vw = 480,
