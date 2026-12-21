@@ -479,13 +479,26 @@
       window.__gameErr=function(msg){
         var t=String(msg||'');
         if(/AudioContext|not allowed.*start|user gesture|Autoplay|The request is not allowed|suspended/i.test(t)){ console.warn('Ignored non-fatal:',t); return; }
+        console.error('Game error:', msg);
+        // Не показываем оверлей, если игра уже запущена (нефатальные ошибки не должны мешать).
+        if (typeof play !== 'undefined' && play) return;
         var d=document.getElementById('__errbox');
-        if(!d){ d=document.createElement('div'); d.id='__errbox'; d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#b00020;color:#fff;padding:12px 14px;border-radius:10px;font:14px/1.4 system-ui;white-space:pre-wrap;max-height:40vh;overflow:auto'; document.body.appendChild(d); }
-        d.textContent='Ошибка игры: '+t;
-        console.error(msg);
+        if(!d){
+          d=document.createElement('div'); d.id='__errbox';
+          d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#b00020;color:#fff;padding:12px 14px;border-radius:10px;font:14px/1.4 system-ui;white-space:pre-wrap;max-height:40vh;overflow:auto';
+          d.onclick=function(){ d.remove(); };
+          document.body.appendChild(d);
+        }
+        d.textContent='Ошибка игры: '+t + '\n\n(нажми чтобы скрыть)';
       };
-      window.addEventListener('error',function(e){window.__gameErr((e&&e.message||'Script error') + (e&&e.filename?('\n'+e.filename+':'+e.lineno):''));});
-      window.addEventListener('unhandledrejection',function(e){var m=(e&&e.reason&&e.reason.message||e&&e.reason||'unknown'); window.__gameErr('Promise: '+m);});
+      window.addEventListener('error',function(e){
+        var msg=(e&&e.message||'Script error') + (e&&e.filename?('\n'+e.filename+':'+e.lineno):'');
+        window.__gameErr(msg);
+      });
+      window.addEventListener('unhandledrejection',function(e){
+        var m=(e&&e.reason&&e.reason.message||e&&e.reason||'unknown');
+        window.__gameErr('Promise: '+m);
+      });
     </script>
     <script src="three.min.js"></script>
     <script>
