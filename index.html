@@ -16374,7 +16374,7 @@
         if (play) return;
         let __step = 'start';
         try {
-          __step='initAudio'; initAudio();
+          __step='initAudio'; try { initAudio(); } catch(_e) { console.warn('Audio init skipped:', _e); }
           __step='DATA.S'; const s = DATA.S;
           __step='setP'; P = { x: s[0], z: s[1], a: s[2], v: 0, sl: 0, boost:0, launchT:0, burnout:0 };
           __step='money/gear'; money = 0; gear = 1;
@@ -16400,7 +16400,12 @@
       }
       $("go").onclick = startGame;
       // Автозапуск: игра всегда включена (без обязательного нажатия кнопки).
-      startGame();
+      // Отложенный запуск: ждём инициализации аудио/переменных ниже по скрипту.
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', () => setTimeout(startGame, 0), { once: true });
+      } else {
+        setTimeout(startGame, 0);
+      }
       addEventListener("keydown", (e) => {
         const k2 = e.key.toLowerCase();
         K[k2] = 1;
