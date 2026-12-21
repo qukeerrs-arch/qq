@@ -1,0 +1,11 @@
+MIDlet-1: San Starobin, /icon.png, SanStarobin
+MIDlet-Name: San Starobin
+MIDlet-Vendor: OpenCode
+MIDlet-Version: 1.0.0
+MIDlet-Jar-URL: https://qukeerrs-arch.github.io/qq/SanStarobin.jar
+MIDlet-Jar-Size: 43127
+MicroEdition-Profile: MIDP-2.0
+MicroEdition-Configuration: CLDC-1.1
+MIDlet-Description: San Starobin - driving game for Starobin, Belarus
+MIDlet-Info-URL: https://qukeerrs-arch.github.io/qq/k750.html
+Nokia-MIDlet-Category: Game
