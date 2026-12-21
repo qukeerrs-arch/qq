@@ -16370,7 +16370,8 @@
           pk.push(m);
         }
       }
-      $("go").onclick = () => {
+      function startGame() {
+        if (play) return;
         let __step = 'start';
         try {
           __step='initAudio'; initAudio();
@@ -16396,7 +16397,10 @@
           if (window.__gameErr) window.__gameErr(msg);
           else alert('Ошибка: ' + msg);
         }
-      };
+      }
+      $("go").onclick = startGame;
+      // Автозапуск: игра всегда включена (без обязательного нажатия кнопки).
+      startGame();
       addEventListener("keydown", (e) => {
         const k2 = e.key.toLowerCase();
         K[k2] = 1;
